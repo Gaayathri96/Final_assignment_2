@@ -1,5 +1,6 @@
+# Development: tests, lint, screenshot capture
 -r requirements.txt
-pytest>=8.0
-pytest-cov>=5.0
-ruff>=0.6
-selenium>=4.20  # scripts/capture_demo.py (README screenshots)
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.6
+selenium==4.54.0  # scripts/capture_demo.py (README screenshots)

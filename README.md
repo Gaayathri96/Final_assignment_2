@@ -13,3 +13,28 @@ streamlit run app.py
 ```
 
 ![LaunchScout report](launchscout/docs/screenshots/3-report.png)
+
+## Repository structure
+
+```
+Final_assignment_2/
+├── .github/workflows/ci.yml   # lint + tests (80% coverage gate) + Docker build
+├── .gitignore                 # ignores .env, .venv, caches, output/
+├── README.md                  # this file
+└── launchscout/               # the project
+    ├── app.py                 # Streamlit UI
+    ├── crew.py                # 4 agents, tasks, Pydantic schema
+    ├── main.py                # command-line runner
+    ├── report_utils.py        # PDF export, report checks, price history
+    ├── tests/                 # pytest suite (no network, fake crew)
+    ├── examples/              # sample inputs with report.md / report.pdf
+    ├── docs/screenshots/      # screenshots used in the README
+    ├── scripts/               # capture_demo.py (re-takes screenshots)
+    ├── requirements.txt       # runtime dependencies (pinned)
+    ├── requirements-dev.txt   # + pytest, ruff, selenium
+    ├── .env.example           # copy to .env and add your keys
+    ├── Dockerfile, docker-compose.yml
+    └── pyproject.toml         # ruff / pytest / coverage config
+```
+
+API keys live only in `launchscout/.env`, which git ignores. `output/` is created when the app runs.

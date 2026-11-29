@@ -1,0 +1,20 @@
+# Python / tooling caches
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets: keys live only in .env (see launchscout/.env.example)
+.env
+
+# Generated at runtime
+launchscout/output/
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
