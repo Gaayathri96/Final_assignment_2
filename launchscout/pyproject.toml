@@ -1,0 +1,26 @@
+[project]
+name = "launchscout"
+version = "0.1.0"
+description = "Competitor research crew: four CrewAI agents that deliver a sourced competitor report"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", "output"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "T20"]  # T20 = no print() (use logging)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*", ".venv/*"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .env
 output/
+.coverage
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,12 @@
+services:
+  launchscout:
+    build: .
+    env_file: .env          # SERPER_API_KEY, MODEL, ANTHROPIC_API_KEY (never baked into the image)
+    ports:
+      - "8501:8501"
+    volumes:
+      - launchscout_output:/app/output   # keeps report.md and price history between runs
+    restart: unless-stopped
+
+volumes:
+  launchscout_output:

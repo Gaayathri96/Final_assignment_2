@@ -39,7 +39,7 @@ def _short(text: Any, n: int = 300) -> str:
     return s if len(s) <= n else s[:n] + "…"
 
 
-def run_crew_in_thread(inputs: dict, hierarchical: bool, events: "queue.Queue[dict]") -> None:
+def run_crew_in_thread(inputs: dict, hierarchical: bool, events: queue.Queue[dict]) -> None:
     def on_step(step: Any) -> None:
         tool = getattr(step, "tool", None)
         if tool:
@@ -90,10 +90,13 @@ with st.sidebar:
 # Header + form
 # --------------------------------------------------------------------------- #
 st.title("🚀 LaunchScout")
-st.caption("A crew of four AI agents researches your market and writes a competitor report with prices, gaps and a launch plan.")
+st.caption(
+    "A crew of four AI agents researches your market and writes a competitor report "
+    "with prices, gaps and a launch plan."
+)
 
 cols = st.columns(4)
-for col, name in zip(cols, AGENT_ORDER):
+for col, name in zip(cols, AGENT_ORDER, strict=True):
     col.markdown(f"**{AGENT_ICONS[name]} {name}**")
 
 with st.form("idea_form"):
@@ -158,7 +161,9 @@ if submitted:
                 current += 1
                 if current < 4:
                     nxt = AGENT_ORDER[current]
-                    status_boxes[nxt].update(label=f"{AGENT_ICONS[nxt]} {nxt}: working…", state="running", expanded=True)
+                    status_boxes[nxt].update(
+                        label=f"{AGENT_ICONS[nxt]} {nxt}: working…", state="running", expanded=True
+                    )
                 progress.progress(min(current, 4) / 4, text=f"{current}/4 tasks done")
             elif ev["type"] == "error":
                 box.update(label=f"❌ {name}: failed", state="error")

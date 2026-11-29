@@ -6,9 +6,10 @@ competitors), so it works for any idea and city without code changes.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from crewai import LLM, Agent, Crew, Process, Task
 from crewai_tools import FileWriterTool, ScrapeWebsiteTool, SerperDevTool
@@ -245,7 +246,8 @@ def build_tasks(agents: dict[str, Agent]) -> list[Task]:
             "## 1. Key Competitors\n"
             "Table: | Competitor | Price / meal | Channel | Strength | Weakness | with [n] citations, "
             "at least 3 rows.\n"
-            "## 2. What Customers Complain About\nBullets of complaint themes, naming the competitors, with citations.\n"
+            "## 2. What Customers Complain About\n"
+            "Bullets of complaint themes, naming the competitors, with citations.\n"
             "## 3. Market Gap\nOne short paragraph.\n"
             "## 4. Recommended Positioning\nThe one-line positioning in quotes, the price, and 2-3 lines of why.\n"
             "## 5. 30-Day Launch Plan\nWeek 1 to Week 4, 2-3 concrete actions each with a measurable target.\n"

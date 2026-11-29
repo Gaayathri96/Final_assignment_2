@@ -79,6 +79,24 @@ Everything comes from the form inputs, so the crew works for any idea and city w
 - **Hierarchical process:** turn on *Hierarchical process (Manager agent)* in the sidebar, or pass `--hierarchical` on the command line. A manager LLM then delegates to and reviews the four specialists.
 - **Price-change tracking:** every run saves the competitor data to `output/history/<idea-city>.json`. Run the same idea and city again (for example weekly) and the *Competitor data* tab shows which prices changed and which competitors are new.
 
+## Development (conventions from MicroSaaS-Template-Private)
+
+The product is defined in [`INITIAL.md`](INITIAL.md) and the project rules are in [`CLAUDE.md`](CLAUDE.md). Both use the template's format, adapted to CrewAI + Streamlit.
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .              # lint (print() is banned; use logging)
+pytest --cov              # 27 tests, fails under 80% coverage; LLM/Serper are mocked
+```
+
+**Docker:**
+
+```bash
+docker compose up --build      # reads keys from .env, serves http://localhost:8501
+```
+
+CI (`.github/workflows/ci.yml`) runs lint, the tests with the 80% coverage gate, and a Docker build on every push to `main`.
+
 ## Project files
 
 ```
@@ -87,6 +105,11 @@ launchscout/
 ├── crew.py           # Agents, tasks, Pydantic schema, crew builder
 ├── main.py           # CLI runner
 ├── report_utils.py   # Markdown → PDF, checklist checks, price history
-├── requirements.txt
+├── tests/            # pytest suite (fake crew, no network)
+├── INITIAL.md        # product definition (template format)
+├── CLAUDE.md         # project rules (template format)
+├── Dockerfile, docker-compose.yml
+├── pyproject.toml    # ruff / pytest / coverage config
+├── requirements.txt, requirements-dev.txt
 └── .env.example
 ```
