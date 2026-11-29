@@ -8,7 +8,7 @@ import main
 from tests.conftest import FakeCrew
 
 
-def test_cli_writes_markdown_and_pdf(tmp_output: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_writes_markdown_and_pdf(tmp_output: Path, fake_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
     fake = FakeCrew()
     monkeypatch.setattr(main, "build_crew", lambda hierarchical=False: fake)
     monkeypatch.setattr(main, "REPORT_PATH", tmp_output / "report.md")
@@ -33,3 +33,9 @@ def test_cli_prefers_file_written_by_report_writer(tmp_output: Path, monkeypatch
 def test_cli_requires_form_fields() -> None:
     with pytest.raises(SystemExit):
         main.parse_args(["--idea", "only idea"])
+
+
+def test_cli_stops_on_bad_keys(fake_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SERPER_API_KEY", "dummy-serper-key-replace-me")
+    with pytest.raises(SystemExit):
+        main.main(["--idea", "x", "--city", "y", "--target", "z"])

@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from crew import AGENT_ORDER, OUTPUT_DIR, REPORT_PATH, build_crew, make_inputs  # noqa: E402
+from crew import AGENT_ORDER, OUTPUT_DIR, REPORT_PATH, build_crew, key_problems, make_inputs, required_keys  # noqa: E402
 from report_utils import (  # noqa: E402
     check_report,
     clean_report,
@@ -80,10 +80,12 @@ with st.sidebar:
                              help="Stretch goal: a manager agent delegates to the four specialists.")
     st.divider()
     st.caption("API keys (from .env)")
-    provider_key = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY",
-                    "gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}.get(model.split("/")[0], None)
-    for key in filter(None, ["SERPER_API_KEY", provider_key]):
-        st.write(("✅ " if os.getenv(key) else "❌ ") + key)
+    problems = key_problems(model)
+    for key in required_keys(model):
+        bad = any(p.startswith(key) for p in problems)
+        st.write(("❌ " if bad else "✅ ") + key)
+    for p in problems:
+        st.warning(p)
 
 
 # --------------------------------------------------------------------------- #
@@ -108,11 +110,11 @@ with st.form("idea_form"):
     submitted = st.form_submit_button("Research my market", type="primary", width="stretch")
 
 if submitted:
-    missing = [k for k in ["SERPER_API_KEY", provider_key] if k and not os.getenv(k)]
+    problems = key_problems(model)
     if not (idea and city and target):
         st.error("Please fill in business idea, city and target customer.")
-    elif missing:
-        st.error("Missing API key(s) in .env: " + ", ".join(missing))
+    elif problems:
+        st.error("Fix your API keys in .env, then restart the app:\n\n- " + "\n- ".join(problems))
     else:
         st.session_state.pop("result", None)
         if REPORT_PATH.exists():

@@ -90,3 +90,28 @@ def test_trimmed_scrape_tool_truncates(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_trimmed_scrape_tool_keeps_short_pages(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ScrapeWebsiteTool, "_run", lambda self, **kw: "short page")
     assert crew.TrimmedScrapeTool()._run(website_url="https://example.com") == "short page"
+
+
+def test_key_problems_ok(fake_keys: None) -> None:
+    assert crew.key_problems() == []
+    assert crew.required_keys("anthropic/claude-opus-5-5") == ["SERPER_API_KEY", "ANTHROPIC_API_KEY"]
+
+
+def test_key_problems_detects_placeholder_and_missing(fake_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SERPER_API_KEY", "dummy-serper-key-replace-me")
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    problems = crew.key_problems("anthropic/claude-opus-5-5")
+    assert any("SERPER_API_KEY is still a placeholder" in p for p in problems)
+    assert any("ANTHROPIC_API_KEY is missing" in p for p in problems)
+
+
+def test_key_problems_detects_openai_key_in_anthropic_slot(fake_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-proj-abc123")
+    problems = crew.key_problems("anthropic/claude-opus-5-5")
+    assert any("looks like an OpenAI key" in p for p in problems)
+
+
+def test_key_problems_detects_anthropic_key_in_openai_slot(fake_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-ant-abc")
+    problems = crew.key_problems("openai/gpt-4o-mini")
+    assert any("is an Anthropic key" in p for p in problems)

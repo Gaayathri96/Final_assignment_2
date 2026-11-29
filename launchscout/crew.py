@@ -6,6 +6,7 @@ competitors), so it works for any idea and city without code changes.
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -17,6 +18,12 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 load_dotenv()
+
+# CrewAI prints emoji in its logs; the default Windows console codepage (cp1252)
+# can't encode them and its event handlers crash with 'charmap' errors.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
 
 OUTPUT_DIR = Path(__file__).parent / "output"
 OUTPUT_DIR.mkdir(exist_ok=True)
@@ -57,6 +64,43 @@ class TrimmedScrapeTool(ScrapeWebsiteTool):
         if isinstance(text, str) and len(text) > SCRAPE_CHAR_LIMIT:
             return text[:SCRAPE_CHAR_LIMIT] + "\n...[page trimmed]"
         return text
+
+
+PROVIDER_KEYS = {
+    "anthropic": ("ANTHROPIC_API_KEY", "sk-ant-"),
+    "openai": ("OPENAI_API_KEY", "sk-"),
+    "gemini": ("GEMINI_API_KEY", ""),
+    "groq": ("GROQ_API_KEY", "gsk_"),
+}
+
+
+def required_keys(model: str) -> list[str]:
+    provider = model.split("/")[0] if "/" in model else "openai"
+    env = PROVIDER_KEYS.get(provider, (None, ""))[0]
+    return ["SERPER_API_KEY"] + ([env] if env else [])
+
+
+def key_problems(model: str | None = None) -> list[str]:
+    """Explain missing, placeholder or wrong-provider API keys before the crew runs."""
+    model = model or os.getenv("MODEL", DEFAULT_MODEL)
+    problems: list[str] = []
+    for env in required_keys(model):
+        value = os.getenv(env, "").strip()
+        if not value:
+            problems.append(f"{env} is missing in .env")
+        elif "dummy" in value.lower() or "replace" in value.lower():
+            problems.append(f"{env} is still a placeholder; paste your real key in .env")
+    provider = model.split("/")[0]
+    if provider in PROVIDER_KEYS:
+        env, prefix = PROVIDER_KEYS[provider]
+        value = os.getenv(env, "").strip()
+        if value and prefix and not value.startswith(prefix):
+            hint = " (this looks like an OpenAI key: set MODEL=openai/gpt-4o-mini and OPENAI_API_KEY)" \
+                if value.startswith("sk-proj-") or (provider == "anthropic" and value.startswith("sk-")) else ""
+            problems.append(f"{env} does not look like a {provider} key (expected '{prefix}...'){hint}")
+        if provider == "openai" and value.startswith("sk-ant-"):
+            problems.append("OPENAI_API_KEY is an Anthropic key: set MODEL=anthropic/claude-opus-5-5 instead")
+    return problems
 
 
 def _llm() -> LLM:

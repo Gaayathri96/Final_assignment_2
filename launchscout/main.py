@@ -10,7 +10,7 @@ import argparse
 import logging
 from pathlib import Path
 
-from crew import REPORT_PATH, build_crew, make_inputs
+from crew import REPORT_PATH, build_crew, key_problems, make_inputs
 from report_utils import clean_report, markdown_to_pdf
 
 logger = logging.getLogger("launchscout")
@@ -40,7 +40,13 @@ def run(args: argparse.Namespace) -> tuple[Path, Path]:
 
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    md_path, pdf_path = run(parse_args(argv))
+    args = parse_args(argv)
+    problems = key_problems()
+    if problems:
+        for p in problems:
+            logger.error(p)
+        raise SystemExit(1)
+    md_path, pdf_path = run(args)
     logger.info("Saved %s", md_path)
     logger.info("Saved %s", pdf_path)
 
