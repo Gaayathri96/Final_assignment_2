@@ -115,3 +115,15 @@ def test_key_problems_detects_anthropic_key_in_openai_slot(fake_keys: None, monk
     monkeypatch.setenv("OPENAI_API_KEY", "sk-ant-abc")
     problems = crew.key_problems("openai/gpt-4o-mini")
     assert any("is an Anthropic key" in p for p in problems)
+
+
+def test_prompts_have_no_sample_specific_wording(built: Crew) -> None:
+    """Prompts must not steer every idea toward the brief's millet/lunch example."""
+    banned = ["millet", "meal", "lunch", "swiggy", "zomato", "it parks", "greenbowl", "coimbatore"]
+    texts = [t.description + t.expected_output for t in built.tasks]
+    texts += [a.goal + a.backstory for a in built.agents]
+    texts += [str(crew.Competitor.model_json_schema())]
+    for text in texts:
+        low = text.lower()
+        allowed_example = low.replace("rs 180 per meal", "")
+        assert not [w for w in banned if w in allowed_example], [w for w in banned if w in allowed_example]

@@ -86,7 +86,7 @@ Stretch:
 - [x] `pytest --cov` passes with 80%+ coverage (external services mocked)
 - [x] `ruff check .` is clean
 - [ ] `docker build` succeeds (checked in CI)
-- [ ] The sample input (millet meal boxes, Coimbatore, office workers 25 to 40) produces `report.md` and `report.pdf`
+- [x] The sample input (millet meal boxes, Coimbatore, office workers 25 to 40) and own test data (car wash, Chennai) produce `report.md` and `report.pdf` (see `examples/`)
 
 ---
 

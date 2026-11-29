@@ -40,9 +40,14 @@ SCRAPE_CHAR_LIMIT = 8000
 class Competitor(BaseModel):
     name: str = Field(description="Business name")
     website: str | None = Field(default=None, description="Main website or listing URL")
-    price: str = Field(description="Typical price per meal/unit, e.g. 'Rs 180 per meal'. 'Not listed' if unknown")
+    price: str = Field(
+        description="Typical price with its unit, e.g. 'Rs 180 per meal' or 'Rs 899 per month'. "
+        "'Not listed' if unknown"
+    )
     offers: str = Field(description="Plans, subscriptions, discounts or bundles")
-    channels: list[str] = Field(description="Sales channels, e.g. Swiggy, Zomato, WhatsApp, own website")
+    channels: list[str] = Field(
+        description="Sales channels, e.g. own website, app, WhatsApp, marketplaces or delivery apps"
+    )
     strength: str = Field(description="Main strength, one short phrase")
     weakness: str = Field(description="Main weakness, one short phrase")
     sources: list[str] = Field(description="Full URLs of the pages the price and facts came from")
@@ -125,7 +130,7 @@ def build_agents(llm: LLM) -> dict[str, Agent]:
         backstory=(
             "You spent eight years scouting local food and consumer businesses for an "
             "Indian venture fund. You never trust a single listing: you cross-check "
-            "Swiggy, Zomato, Google Maps, Instagram, JustDial and the brand's own site. "
+            "marketplaces, Google Maps, Instagram, JustDial and the brand's own site. "
             "You never invent a business or a price, and you always note the exact page "
             "where a number came from."
         ),
@@ -142,8 +147,8 @@ def build_agents(llm: LLM) -> dict[str, Agent]:
             "with links to the reviews."
         ),
         backstory=(
-            "You are a customer-insight analyst who reads hundreds of Google, Zomato, "
-            "Swiggy, Reddit and Instagram reviews a week. You separate one-off rants from "
+            "You are a customer-insight analyst who reads hundreds of Google, JustDial, "
+            "marketplace, Reddit and Instagram reviews a week. You separate one-off rants from "
             "repeated patterns and you quote real customers instead of guessing."
         ),
         tools=[search, scrape],
@@ -199,10 +204,11 @@ def build_tasks(agents: dict[str, Agent]) -> list[Task]:
             "Search the web for businesses in or delivering to {city} that already sell "
             "something a {target} customer would buy instead of {idea}. Include every known "
             "competitor listed above, then add more until you have 3 to 5.\n"
-            "For each competitor, find: price per meal/unit (in Rs), offers or subscription "
+            "For each competitor, find: the typical price with its unit (in Rs, per item, visit, plan or month), "
+            "offers or subscription "
             "plans, sales channels, one strength and one weakness.\n"
             "Use the search tool with queries like '<idea keywords> {city}', "
-            "'<idea keywords> {city} swiggy', '<idea keywords> {city} price menu', and scrape "
+            "'<idea keywords> {city} price', '<idea keywords> {city} subscription plans', and scrape "
             "the most useful pages to read actual prices.\n"
             "Rules: only real businesses you found in search results. Every competitor needs "
             "at least one full source URL. If a price truly is not published, write "
@@ -211,7 +217,8 @@ def build_tasks(agents: dict[str, Agent]) -> list[Task]:
         ),
         expected_output=(
             "A MarketResearch object with 3 to 5 competitors. Each competitor has: name, "
-            "website, price (e.g. 'Rs 180 per meal'), offers, channels (list), strength, "
+            "website, price with its unit (e.g. 'Rs 180 per meal', 'Rs 899 per month'), offers, "
+            "channels (list), strength, "
             "weakness, and sources (list of full https:// URLs where the price and facts "
             "were found). Plus a short notes field on data gaps."
         ),
@@ -223,7 +230,7 @@ def build_tasks(agents: dict[str, Agent]) -> list[Task]:
         name="Reviews",
         description=(
             "For each competitor in the research above, search for customer reviews and "
-            "ratings (Google Maps, Zomato, Swiggy, JustDial, Reddit, Instagram comments, "
+            "ratings (Google Maps, JustDial, marketplaces or delivery apps, Reddit, Instagram comments, "
             "blogs). Try queries like '<competitor> {city} reviews' and "
             "'<competitor> complaints'.\n"
             "Find what customers like and what they complain about, especially anything "
@@ -264,7 +271,7 @@ def build_tasks(agents: dict[str, Agent]) -> list[Task]:
             "| Competitor | Price | Channels | Offers | Strength | Weakness | Avg rating |\n"
             "#### Market gap\nOne paragraph (3-5 sentences) naming the gap and the evidence.\n"
             "#### Recommended price\nPrice per unit and monthly plan, with reasoning vs competitors.\n"
-            "#### Positioning\nOne quoted line, e.g. \"Fresh millet lunch, new menu every day, Rs 3,999 per month\".\n"
+            "#### Positioning\nOne quoted line: who it is for, the key benefit, and the price.\n"
             "#### Risks\n3 bullets."
         ),
         agent=agents["strategist"],
@@ -289,16 +296,17 @@ def build_tasks(agents: dict[str, Agent]) -> list[Task]:
             "_Prepared <date> for <target customer>_\n"
             "## 1. Key Competitors\n"
             "A table with exactly these 5 columns and at least 3 rows:\n"
-            "| Competitor | Price / meal | Channel | Strength | Weakness |\n"
+            "| Competitor | Price | Channel | Strength | Weakness |\n"
             "Put the citation inside the cell it supports, e.g. 'Rs 180 [1]'. Do not add a citations column.\n"
             "## 2. What Customers Complain About\n"
             "3-5 bullets, one complaint theme each, naming the competitors and ending with citations, e.g.\n"
-            "'- Same menu every day, gets boring in a week (GreenBowl, MilletMan) [2][4]'\n"
+            "'- <complaint theme in plain words> (<Competitor A>, <Competitor B>) [2][4]'\n"
             "## 3. Market Gap\nOne short paragraph.\n"
             "## 4. Recommended Positioning\nThe one-line positioning in quotes, the price, and 2-3 lines of why.\n"
             "## 5. 30-Day Launch Plan\n"
             "Week 1 to Week 4, 2-3 concrete actions each. Every action has a number target, e.g.\n"
-            "'- Tie up with 3 IT parks', '- Collect 50 reviews'.\n"
+            "'- <action specific to this business, city and customer> - target: <number>'.\n"
+            "Base the actions on the market gap and target customer, not on generic advice.\n"
             "## Sources\nNumbered list [1] ... [n] of full clickable URLs."
         ),
         agent=agents["writer"],
